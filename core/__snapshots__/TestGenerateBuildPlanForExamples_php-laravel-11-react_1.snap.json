@@ -48,7 +48,8 @@
    },
    {
     "exclude": [
-     "node_modules"
+     "node_modules",
+     "vendor"
     ],
     "include": [
      "."
@@ -118,21 +119,50 @@
    "name": "packages:image"
   },
   {
-   "caches": [
-    "apt",
-    "apt-lists"
-   ],
-   "commands": [
-    {
-     "cmd": "install-php-extensions ctype curl dom fileinfo filter hash mbstring openssl pcre pdo session tokenizer xml"
-    }
-   ],
+   "commands": [],
    "inputs": [
     {
      "step": "packages:image"
     }
    ],
    "name": "extensions"
+  },
+  {
+   "caches": [
+    "composer"
+   ],
+   "commands": [
+    {
+     "dest": "/usr/bin/composer",
+     "image": "composer:2",
+     "src": "/usr/bin/composer"
+    },
+    {
+     "dest": "composer.json",
+     "src": "composer.json"
+    },
+    {
+     "dest": "composer.lock",
+     "src": "composer.lock"
+    },
+    {
+     "dest": "artisan",
+     "src": "artisan"
+    },
+    {
+     "cmd": "composer install --optimize-autoloader --no-scripts --no-interaction"
+    }
+   ],
+   "inputs": [
+    {
+     "step": "extensions"
+    }
+   ],
+   "name": "install:composer",
+   "variables": {
+    "COMPOSER_CACHE_DIR": "/opt/cache/composer",
+    "COMPOSER_FUND": "0"
+   }
   },
   {
    "assets": {
@@ -164,7 +194,7 @@
    ],
    "inputs": [
     {
-     "step": "extensions"
+     "step": "install:composer"
     }
    ],
    "name": "prepare",
@@ -178,43 +208,6 @@
     "OCTANE_SERVER": "frankenphp",
     "PHP_INI_DIR": "/usr/local/etc/php",
     "SERVER_NAME": ":80"
-   }
-  },
-  {
-   "caches": [
-    "composer"
-   ],
-   "commands": [
-    {
-     "dest": "/usr/bin/composer",
-     "image": "composer:2",
-     "src": "/usr/bin/composer"
-    },
-    {
-     "dest": "composer.json",
-     "src": "composer.json"
-    },
-    {
-     "dest": "composer.lock",
-     "src": "composer.lock"
-    },
-    {
-     "dest": "artisan",
-     "src": "artisan"
-    },
-    {
-     "cmd": "composer install --optimize-autoloader --no-scripts --no-interaction"
-    }
-   ],
-   "inputs": [
-    {
-     "step": "prepare"
-    }
-   ],
-   "name": "install:composer",
-   "variables": {
-    "COMPOSER_CACHE_DIR": "/opt/cache/composer",
-    "COMPOSER_FUND": "0"
    }
   },
   {
@@ -291,7 +284,7 @@
    ],
    "inputs": [
     {
-     "step": "install:composer"
+     "step": "prepare"
     },
     {
      "include": [
@@ -329,7 +322,7 @@
    ],
    "inputs": [
     {
-     "step": "install:composer"
+     "step": "prepare"
     }
    ],
    "name": "packages:apt:runtime"

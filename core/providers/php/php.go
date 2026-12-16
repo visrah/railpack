@@ -33,6 +33,14 @@ const (
 // the default client has no timeout, so a stalled Docker Hub would hang plan generation once per candidate version
 var dockerHubClient = &http.Client{Timeout: 10 * time.Second}
 
+// extensions compiled into the dunglas/frankenphp image (checked with `php -m` on php8.4), so installing them is wasted work
+var phpBuiltInExtensions = map[string]bool{
+	"ctype": true, "curl": true, "dom": true, "fileinfo": true, "filter": true, "hash": true, "iconv": true,
+	"json": true, "libxml": true, "mbstring": true, "mysqlnd": true, "openssl": true, "pcre": true, "pdo": true,
+	"pdo_sqlite": true, "phar": true, "posix": true, "readline": true, "session": true, "simplexml": true,
+	"sodium": true, "sqlite3": true, "tokenizer": true, "xml": true, "xmlreader": true, "xmlwriter": true, "zlib": true,
+}
+
 var composerRuntimeAptPackages = []string{
 	"git",
 	"zip",
@@ -83,18 +91,18 @@ func (p *PhpProvider) Plan(ctx *generate.GenerateContext) error {
 
 	framework := p.getFramework(ctx)
 
-	// extensions compile first so editing config files does not invalidate the compiled layer
+	// config files are applied after composer so editing them does not rerun the slow extension compile or composer install
 	extensions := ctx.NewCommandStep("extensions")
 	extensions.AddInput(plan.NewStepLayer(phpImageStep.Name()))
 	p.InstallExtensions(ctx, extensions)
 
-	prepare := ctx.NewCommandStep("prepare")
-	prepare.AddInput(plan.NewStepLayer(extensions.Name()))
-	p.Prepare(ctx, prepare, configFiles)
-
 	composer := ctx.NewCommandStep("install:composer")
-	composer.AddInput(plan.NewStepLayer(prepare.Name()))
+	composer.AddInput(plan.NewStepLayer(extensions.Name()))
 	p.InstallCompose(ctx, composer)
+
+	prepare := ctx.NewCommandStep("prepare")
+	prepare.AddInput(plan.NewStepLayer(composer.Name()))
+	p.Prepare(ctx, prepare, configFiles)
 
 	// Node (if necessary)
 	nodeProvider := node.NodeProvider{}
@@ -110,14 +118,14 @@ func (p *PhpProvider) Plan(ctx *generate.GenerateContext) error {
 	ctx.Metadata.Set("phpFramework", framework)
 
 	if isNode {
-		err = p.DeployWithNode(ctx, nodeProvider, composer, framework)
+		err = p.DeployWithNode(ctx, nodeProvider, prepare, framework)
 		if err != nil {
 			return err
 		}
 	} else {
 		// A manual build command will go here
 		build := ctx.NewCommandStep("build")
-		build.AddInput(plan.NewStepLayer(composer.Name()))
+		build.AddInput(plan.NewStepLayer(prepare.Name()))
 		build.AddInput(plan.NewLocalLayer())
 		ctx.Deploy.Base = plan.NewStepLayer(build.Name())
 		p.ConditionallyIncludeMise(ctx)
@@ -219,7 +227,7 @@ func (p *PhpProvider) InstallCompose(ctx *generate.GenerateContext, composer *ge
 	}
 }
 
-func (p *PhpProvider) DeployWithNode(ctx *generate.GenerateContext, nodeProvider node.NodeProvider, composer *generate.CommandStepBuilder, framework string) error {
+func (p *PhpProvider) DeployWithNode(ctx *generate.GenerateContext, nodeProvider node.NodeProvider, prepare *generate.CommandStepBuilder, framework string) error {
 	err := nodeProvider.Initialize(ctx)
 	if err != nil {
 		return err
@@ -240,7 +248,7 @@ func (p *PhpProvider) DeployWithNode(ctx *generate.GenerateContext, nodeProvider
 
 	build := ctx.NewCommandStep("build")
 	build.Inputs = []plan.Layer{
-		plan.NewStepLayer(composer.Name()),
+		plan.NewStepLayer(prepare.Name()),
 		plan.NewStepLayer(install.Name(), plan.Filter{
 			Include: append([]string{"."}, miseStep.GetOutputPaths()...),
 		}),
@@ -254,7 +262,7 @@ func (p *PhpProvider) DeployWithNode(ctx *generate.GenerateContext, nodeProvider
 		})
 	}
 
-	ctx.Deploy.Base = plan.NewStepLayer(composer.Name())
+	ctx.Deploy.Base = plan.NewStepLayer(prepare.Name())
 
 	p.ConditionallyIncludeMise(ctx)
 	ctx.Deploy.AddInputs([]plan.Layer{
@@ -263,7 +271,8 @@ func (p *PhpProvider) DeployWithNode(ctx *generate.GenerateContext, nodeProvider
 		}),
 		plan.NewStepLayer(build.Name(), plan.Filter{
 			Include: []string{"."},
-			Exclude: []string{"node_modules"},
+			// vendor is already in the deploy base, so copying it again would add a duplicate layer on every deploy
+			Exclude: []string{"node_modules", "vendor"},
 		}),
 	})
 
@@ -365,7 +374,9 @@ func (p *PhpProvider) getPhpExtensions(ctx *generate.GenerateContext) []string {
 	// Map iteration order from composer.json is non-deterministic, so sort to keep the extension list stable across plans.
 	sort.Strings(extensions)
 
-	return extensions
+	return slices.DeleteFunc(extensions, func(ext string) bool {
+		return phpBuiltInExtensions[strings.ToLower(ext)]
+	})
 }
 
 func (p *PhpProvider) needsRedisExtension(ctx *generate.GenerateContext, composerJson map[string]any) bool {

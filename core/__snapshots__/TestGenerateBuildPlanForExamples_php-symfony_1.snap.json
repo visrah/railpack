@@ -53,7 +53,7 @@
    ],
    "commands": [
     {
-     "cmd": "install-php-extensions ctype iconv intl pdo_pgsql"
+     "cmd": "install-php-extensions intl pdo_pgsql"
     }
    ],
    "inputs": [
@@ -62,6 +62,43 @@
     }
    ],
    "name": "extensions"
+  },
+  {
+   "caches": [
+    "composer"
+   ],
+   "commands": [
+    {
+     "dest": "/usr/bin/composer",
+     "image": "composer:2",
+     "src": "/usr/bin/composer"
+    },
+    {
+     "dest": "composer.json",
+     "src": "composer.json"
+    },
+    {
+     "dest": "composer.lock",
+     "src": "composer.lock"
+    },
+    {
+     "dest": "bin/console",
+     "src": "bin/console"
+    },
+    {
+     "cmd": "composer install --optimize-autoloader --no-scripts --no-interaction"
+    }
+   ],
+   "inputs": [
+    {
+     "step": "extensions"
+    }
+   ],
+   "name": "install:composer",
+   "variables": {
+    "COMPOSER_CACHE_DIR": "/opt/cache/composer",
+    "COMPOSER_FUND": "0"
+   }
   },
   {
    "assets": {
@@ -93,7 +130,7 @@
    ],
    "inputs": [
     {
-     "step": "extensions"
+     "step": "install:composer"
     }
    ],
    "name": "prepare",
@@ -110,46 +147,9 @@
    }
   },
   {
-   "caches": [
-    "composer"
-   ],
-   "commands": [
-    {
-     "dest": "/usr/bin/composer",
-     "image": "composer:2",
-     "src": "/usr/bin/composer"
-    },
-    {
-     "dest": "composer.json",
-     "src": "composer.json"
-    },
-    {
-     "dest": "composer.lock",
-     "src": "composer.lock"
-    },
-    {
-     "dest": "bin/console",
-     "src": "bin/console"
-    },
-    {
-     "cmd": "composer install --optimize-autoloader --no-scripts --no-interaction"
-    }
-   ],
    "inputs": [
     {
      "step": "prepare"
-    }
-   ],
-   "name": "install:composer",
-   "variables": {
-    "COMPOSER_CACHE_DIR": "/opt/cache/composer",
-    "COMPOSER_FUND": "0"
-   }
-  },
-  {
-   "inputs": [
-    {
-     "step": "install:composer"
     },
     {
      "include": [

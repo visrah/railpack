@@ -76,3 +76,33 @@ func TestPhpCombinesBuildAndDeployAptPackages(t *testing.T) {
 
 	require.Equal(t, []string{"git", "zip", "unzip", "ca-certificates", "curl", "jq"}, packages)
 }
+
+func TestPhpSkipsExtensionsAlreadyInImage(t *testing.T) {
+	ctx := testingUtils.CreateGenerateContext(t, "../../../examples/php-laravel-12-react")
+	// the Laravel defaults and the example's pgsql connection request ctype, mbstring and others; only pdo_pgsql is missing from the base image
+
+	provider := PhpProvider{}
+
+	require.Equal(t, []string{"pdo_pgsql"}, provider.getPhpExtensions(ctx))
+}
+
+// config files change often, so they must not sit upstream of the slow extension and composer steps
+func TestPhpAppliesConfigAfterComposer(t *testing.T) {
+	ctx := testingUtils.CreateGenerateContext(t, "../../../examples/php-laravel-12-react")
+
+	provider := PhpProvider{}
+	require.NoError(t, provider.Initialize(ctx))
+	require.NoError(t, provider.Plan(ctx))
+
+	inputs := map[string]string{}
+	for _, step := range ctx.Steps {
+		command, ok := step.(*generate.CommandStepBuilder)
+		if !ok || len(command.Inputs) == 0 {
+			continue
+		}
+		inputs[command.Name()] = command.Inputs[0].Step
+	}
+
+	require.Equal(t, "extensions", inputs["install:composer"])
+	require.Equal(t, "install:composer", inputs["prepare"])
+}
