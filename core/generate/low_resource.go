@@ -21,6 +21,9 @@ var lowResourceVariables = map[string]string{
 	"UV_CONCURRENT_DOWNLOADS": "4",
 	// https://bundler.io/man/bundle-config.1.html
 	"BUNDLE_JOBS": "1",
+	// npm buffers every in-flight tarball, so fewer sockets lowers peak memory
+	// https://docs.npmjs.com/cli/using-npm/config#maxsockets
+	"NPM_CONFIG_MAXSOCKETS": "2",
 }
 
 // applyLowResourceProfile caps build parallelism when RAILPACK_LOW_RESOURCE is set. It is opt-in
