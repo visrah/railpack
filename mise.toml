@@ -44,6 +44,23 @@ docker run --rm --privileged -d --name buildkit \
   --config /etc/buildkit/buildkitd.toml
 '''
 
+[tasks.run-buildkit-container-small]
+description = "Run BuildKit capped at 0.5 CPU and 512MB to reproduce small-builder limits"
+# Swap is disabled (--memory-swap equals --memory) so an out-of-memory build fails here instead of swapping.
+# GOMEMLIMIT makes the daemon's own Go runtime collect garbage before it reaches the cgroup limit.
+# Read peak usage after a build with: docker exec buildkit cat /sys/fs/cgroup/memory.peak
+run = '''
+docker rm -f buildkit 2>/dev/null || true
+docker run --rm --privileged -d --name buildkit \
+  --cpus=0.5 --memory=512m --memory-swap=512m \
+  -e GOMEMLIMIT=350MiB \
+  --add-host=host.docker.internal:host-gateway \
+  -v buildkit-state-small:/var/lib/buildkit \
+  -v "$PWD/.mise/tasks/buildkitd-small.toml.template:/etc/buildkit/buildkitd.toml:ro" \
+  moby/buildkit:latest \
+  --config /etc/buildkit/buildkitd.toml
+'''
+
 [tasks.cli]
 run = "go run cmd/cli/main.go"
 

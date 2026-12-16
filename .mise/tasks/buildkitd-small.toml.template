@@ -1,0 +1,3 @@
+# Serializes RUN, file and source operations so concurrent steps do not add up inside a small memory budget.
+[worker.oci]
+  max-parallelism = 1
