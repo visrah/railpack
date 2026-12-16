@@ -163,6 +163,7 @@ func (c *GenerateContext) ResolvePackages() (map[string]*resolver.ResolvedPackag
 // Generate a build plan from the context
 func (c *GenerateContext) Generate() (*plan.BuildPlan, map[string]*resolver.ResolvedPackage, error) {
 	c.applyConfig()
+	c.applyLowResourceProfile()
 
 	// Resolve all package versions into a fully qualified and valid version
 	resolvedPackages, err := c.ResolvePackages()

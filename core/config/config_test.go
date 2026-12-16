@@ -328,6 +328,7 @@ func TestGetJsonSchema(t *testing.T) {
 		"cpp",
 		"staticfile",
 		"shell",
+		"zig",
 	}, providerSchema.Enum)
 
 	schemaJson, err := json.MarshalIndent(schema, "", "  ")

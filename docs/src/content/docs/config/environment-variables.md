@@ -21,6 +21,7 @@ Railpack CLI.
 | `RAILPACK_BUILD_APT_PACKAGES`  | Install additional Apt packages during build. Allows list.                                                                                                                      |
 | `RAILPACK_DEPLOY_APT_PACKAGES` | Install additional Apt packages in the final image. Allows list.                                                                                                                |
 | `RAILPACK_DISABLE_CACHES`      | Disable cache mounts defined in the top-level [`caches`](/config/file#caches) map, or `*` for all. Allows list. Layer caching is unaffected.                                     |
+| `RAILPACK_LOW_RESOURCE`        | Set to `1` or `true` to cap build parallelism to one job (mise installs, make, cargo, cmake, go, uv, bundler) for builders with little CPU or memory. Slows builds on larger hosts. |
 
 Variables which allow a list use space-separated values. For example:
 

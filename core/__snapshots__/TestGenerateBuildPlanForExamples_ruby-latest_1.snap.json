@@ -55,8 +55,8 @@
    ],
    "commands": [
     {
-     "cmd": "sh -c 'apt-get update \u0026\u0026 apt-get install -y libjemalloc-dev libyaml-dev'",
-     "customName": "install apt packages: libjemalloc-dev libyaml-dev"
+     "cmd": "sh -c 'apt-get update \u0026\u0026 apt-get install -y cargo libjemalloc-dev libyaml-dev rustc'",
+     "customName": "install apt packages: cargo libjemalloc-dev libyaml-dev rustc"
     }
    ],
    "inputs": [

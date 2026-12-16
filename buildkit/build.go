@@ -148,7 +148,10 @@ func BuildWithBuildkitClient(appDir string, plan *plan.BuildPlan, opts BuildWith
 			cmd.Stdin = pipeR
 			cmd.Stdout = os.Stdout
 			cmd.Stderr = os.Stderr
-			errCh <- cmd.Run()
+			err := cmd.Run()
+			// the exporter blocks on writes to pipeW; closing the read side with the error unblocks it when docker load exits early
+			_ = pipeR.CloseWithError(err)
+			errCh <- err
 		}()
 	}
 
