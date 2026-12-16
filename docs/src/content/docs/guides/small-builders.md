@@ -51,7 +51,8 @@ railpack build --env RAILPACK_LOW_RESOURCE=1 .
 This sets mise `jobs = 1` in the generated `mise.toml`, and on every command
 step it sets `MAKEFLAGS`, `CARGO_BUILD_JOBS`, `CMAKE_BUILD_PARALLEL_LEVEL`,
 `GOFLAGS=-p=1`, `UV_CONCURRENT_BUILDS`, `UV_CONCURRENT_INSTALLS`,
-`UV_CONCURRENT_DOWNLOADS` and `BUNDLE_JOBS`. Values you set in `railpack.json`
+`UV_CONCURRENT_DOWNLOADS`, `BUNDLE_JOBS`, `NPM_CONFIG_MAXSOCKETS`,
+`IPE_PROCESSOR_COUNT` (PHP extension compiles) and `COMPOSER_MAX_PARALLEL_HTTP`. Values you set in `railpack.json`
 steps are kept. Builds are slower on hosts that have spare cores.
 
 Variables of steps that feed the final image are also present in the final image environment.

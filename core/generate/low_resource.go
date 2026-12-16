@@ -24,6 +24,11 @@ var lowResourceVariables = map[string]string{
 	// npm buffers every in-flight tarball, so fewer sockets lowers peak memory
 	// https://docs.npmjs.com/cli/using-npm/config#maxsockets
 	"NPM_CONFIG_MAXSOCKETS": "2",
+	// install-php-extensions passes -j<nproc> to make, which overrides MAKEFLAGS and sees host cores
+	// https://github.com/mlocati/docker-php-extension-installer
+	"IPE_PROCESSOR_COUNT": "1",
+	// https://getcomposer.org/doc/03-cli.md#composer-max-parallel-http
+	"COMPOSER_MAX_PARALLEL_HTTP": "4",
 }
 
 // applyLowResourceProfile caps build parallelism when RAILPACK_LOW_RESOURCE is set. It is opt-in

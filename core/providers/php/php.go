@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	_ "embed"
 
@@ -29,6 +30,9 @@ const (
 // git, zip, and unzip are Composer's image runtime dependencies (.composer-rundeps):
 // https://github.com/composer/docker/blob/master/latest/Dockerfile
 // That image is Alpine and already has CA certificates. FrankenPHP is Debian, so ca-certificates is included here too.
+// the default client has no timeout, so a stalled Docker Hub would hang plan generation once per candidate version
+var dockerHubClient = &http.Client{Timeout: 10 * time.Second}
+
 var composerRuntimeAptPackages = []string{
 	"git",
 	"zip",
@@ -79,16 +83,17 @@ func (p *PhpProvider) Plan(ctx *generate.GenerateContext) error {
 
 	framework := p.getFramework(ctx)
 
-	prepare := ctx.NewCommandStep("prepare")
-	prepare.AddInput(plan.NewStepLayer(phpImageStep.Name()))
-	p.Prepare(ctx, prepare, configFiles)
-
+	// extensions compile first so editing config files does not invalidate the compiled layer
 	extensions := ctx.NewCommandStep("extensions")
-	extensions.AddInput(plan.NewStepLayer(prepare.Name()))
+	extensions.AddInput(plan.NewStepLayer(phpImageStep.Name()))
 	p.InstallExtensions(ctx, extensions)
 
+	prepare := ctx.NewCommandStep("prepare")
+	prepare.AddInput(plan.NewStepLayer(extensions.Name()))
+	p.Prepare(ctx, prepare, configFiles)
+
 	composer := ctx.NewCommandStep("install:composer")
-	composer.AddInput(plan.NewStepLayer(extensions.Name()))
+	composer.AddInput(plan.NewStepLayer(prepare.Name()))
 	p.InstallCompose(ctx, composer)
 
 	// Node (if necessary)
@@ -202,7 +207,7 @@ func (p *PhpProvider) InstallCompose(ctx *generate.GenerateContext, composer *ge
 		composerFiles := p.ComposerSupportingFiles(ctx)
 
 		// Copy composer from the composer image
-		composer.AddCommand(plan.CopyCommand{Image: "composer:latest", Src: "/usr/bin/composer", Dest: "/usr/bin/composer"})
+		composer.AddCommand(plan.CopyCommand{Image: "composer:2", Src: "/usr/bin/composer", Dest: "/usr/bin/composer"})
 
 		for _, file := range composerFiles {
 			composer.AddCommand(plan.NewCopyCommand(file))
@@ -244,14 +249,8 @@ func (p *PhpProvider) DeployWithNode(ctx *generate.GenerateContext, nodeProvider
 
 	if framework == "laravel" {
 		build.AddCommands([]plan.Command{
-			// artisan cache commands below write into these directories, so they have to exist in this step.
+			// artisan caches are built at container start by start-container.sh, so only the directories they write into are created here
 			plan.NewExecShellCommand("mkdir -p storage/framework/{sessions,views,cache,testing} storage/logs bootstrap/cache && chmod -R a+rw storage"),
-			// config values like APP_KEY are resolved and baked into bootstrap/cache/config.php. Runtime env vars are ignored
-			// for cached configs, leading to MissingAppKeyException if APP_KEY was unset at cache time.
-			plan.NewExecCommand("php artisan config:cache"),
-			plan.NewExecCommand("php artisan event:cache"),
-			plan.NewExecCommand("php artisan route:cache"),
-			plan.NewExecCommand("php artisan view:cache"),
 		})
 	}
 
@@ -530,7 +529,7 @@ func (p *PhpProvider) phpImagePackage(ctx *generate.GenerateContext) (*generate.
 		tag := parts[1]        // php8.4.3-trixie
 
 		url := fmt.Sprintf("https://registry.hub.docker.com/v2/repositories/%s/tags/%s", repository, tag)
-		resp, err := http.Get(url)
+		resp, err := dockerHubClient.Get(url)
 		if err != nil {
 			return false
 		}
