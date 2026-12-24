@@ -89,6 +89,10 @@
    ]
   },
   {
+   "caches": [
+    "cargo_registry",
+    "cargo_git"
+   ],
    "commands": [
     {
      "cmd": "mkdir -p bin"
