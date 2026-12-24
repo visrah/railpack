@@ -106,3 +106,15 @@ func TestPhpAppliesConfigAfterComposer(t *testing.T) {
 	require.Equal(t, "extensions", inputs["install:composer"])
 	require.Equal(t, "install:composer", inputs["prepare"])
 }
+
+func TestPhpInstallsNodeRuntimePackagesWithImagePackages(t *testing.T) {
+	// a Laravel app with a package.json needs libatomic1 for Node in the final image
+	ctx := testingUtils.CreateGenerateContext(t, "../../../examples/php-laravel-12-react")
+
+	require.NoError(t, (&PhpProvider{}).Plan(ctx))
+
+	require.Empty(t, ctx.Deploy.AptPackages)
+	imageStep, ok := (*ctx.GetStepByName("packages:image")).(*generate.ImageStepBuilder)
+	require.True(t, ok)
+	require.Contains(t, imageStep.AptPackages, "libatomic1")
+}

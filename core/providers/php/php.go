@@ -118,7 +118,7 @@ func (p *PhpProvider) Plan(ctx *generate.GenerateContext) error {
 	ctx.Metadata.Set("phpFramework", framework)
 
 	if isNode {
-		err = p.DeployWithNode(ctx, nodeProvider, prepare, framework)
+		err = p.DeployWithNode(ctx, nodeProvider, phpImageStep, prepare, framework)
 		if err != nil {
 			return err
 		}
@@ -227,7 +227,7 @@ func (p *PhpProvider) InstallCompose(ctx *generate.GenerateContext, composer *ge
 	}
 }
 
-func (p *PhpProvider) DeployWithNode(ctx *generate.GenerateContext, nodeProvider node.NodeProvider, prepare *generate.CommandStepBuilder, framework string) error {
+func (p *PhpProvider) DeployWithNode(ctx *generate.GenerateContext, nodeProvider node.NodeProvider, phpImageStep *generate.ImageStepBuilder, prepare *generate.CommandStepBuilder, framework string) error {
 	err := nodeProvider.Initialize(ctx)
 	if err != nil {
 		return err
@@ -237,6 +237,10 @@ func (p *PhpProvider) DeployWithNode(ctx *generate.GenerateContext, nodeProvider
 
 	miseStep := ctx.GetMiseStepBuilder()
 	nodeProvider.InstallMisePackages(ctx, miseStep)
+
+	// a separate runtime apt step would sit on top of composer install and rerun whenever composer.lock changes
+	phpImageStep.AptPackages = append(phpImageStep.AptPackages, ctx.Deploy.AptPackages...)
+	ctx.Deploy.AptPackages = nil
 
 	install := ctx.NewCommandStep("install:node")
 	install.AddInput(plan.NewStepLayer(miseStep.Name()))

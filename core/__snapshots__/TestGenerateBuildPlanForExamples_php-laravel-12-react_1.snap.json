@@ -27,7 +27,7 @@
  },
  "deploy": {
   "base": {
-   "step": "packages:apt:runtime"
+   "step": "prepare"
   },
   "inputs": [
    {
@@ -107,8 +107,8 @@
   {
    "commands": [
     {
-     "cmd": "sh -c 'apt-get update \u0026\u0026 apt-get install -y ca-certificates git unzip zip'",
-     "customName": "install apt packages: ca-certificates git unzip zip"
+     "cmd": "sh -c 'apt-get update \u0026\u0026 apt-get install -y ca-certificates git libatomic1 unzip zip'",
+     "customName": "install apt packages: ca-certificates git libatomic1 unzip zip"
     }
    ],
    "inputs": [
@@ -316,24 +316,6 @@
    "secrets": [
     "*"
    ]
-  },
-  {
-   "caches": [
-    "apt",
-    "apt-lists"
-   ],
-   "commands": [
-    {
-     "cmd": "sh -c 'apt-get update \u0026\u0026 apt-get install -y libatomic1'",
-     "customName": "install apt packages: libatomic1"
-    }
-   ],
-   "inputs": [
-    {
-     "step": "prepare"
-    }
-   ],
-   "name": "packages:apt:runtime"
   }
  ]
 }
