@@ -20,6 +20,7 @@ const (
 	GO_BUILD_CACHE_KEY = "go-build"
 	GO_BINARY_NAME     = "out"
 	GO_PATH            = "/go"
+	GO_MOD_CACHE       = GO_PATH + "/pkg/mod"
 )
 
 type GoProvider struct{}
@@ -111,6 +112,9 @@ func (p *GoProvider) Build(ctx *generate.GenerateContext, build *generate.Comman
 	}
 
 	build.AddCache(p.goBuildCache(ctx))
+	if p.isGoMod(ctx) || p.isGoWorkspace(ctx) {
+		build.AddCache(p.goModCache(ctx))
+	}
 	build.AddCommands([]plan.Command{
 		plan.NewExecCommand(buildCmd),
 	})
@@ -130,6 +134,8 @@ func (p *GoProvider) InstallGoDeps(ctx *generate.GenerateContext, install *gener
 	}
 
 	install.AddCache(p.goBuildCache(ctx))
+	// a go.mod change would otherwise download every module again
+	install.AddCache(p.goModCache(ctx))
 
 	if p.isGoMod(ctx) {
 		install.AddCommand(plan.NewCopyCommand("go.mod"))
@@ -212,6 +218,10 @@ func (p *GoProvider) addMetadata(ctx *generate.GenerateContext) {
 
 func (p *GoProvider) goBuildCache(ctx *generate.GenerateContext) string {
 	return ctx.Caches.AddCache(GO_BUILD_CACHE_KEY, "/root/.cache/go-build")
+}
+
+func (p *GoProvider) goModCache(ctx *generate.GenerateContext) string {
+	return ctx.Caches.AddCache("go-mod", GO_MOD_CACHE)
 }
 
 func (p *GoProvider) findCmdPackage(ctx *generate.GenerateContext) string {

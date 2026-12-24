@@ -14,6 +14,7 @@ import (
 )
 
 const (
+	BUNDLE_CACHE_DIR = "/opt/bundle-cache"
 	// MAINTENANCE should match the oldest Ruby version continuing to receive security updates
 	// https://endoflife.date/ruby
 	DEFAULT_RUBY_VERSION = "3.4"
@@ -161,6 +162,14 @@ func (p *RubyProvider) Install(ctx *generate.GenerateContext, install *generate.
 	install.UseSecretsWithPrefixes([]string{"RUBY", "GEM", "BUNDLE"})
 	envVars := p.GetRubyEnvVars(ctx)
 	install.AddEnvVars(envVars)
+
+	// a Gemfile.lock change would otherwise download and compile every gem again
+	// https://bundler.io/man/bundle-config.1.html
+	install.AddCache(ctx.Caches.AddCache("bundle", BUNDLE_CACHE_DIR))
+	install.AddEnvVars(map[string]string{
+		"BUNDLE_GLOBAL_GEM_CACHE": "true",
+		"BUNDLE_USER_CACHE":       BUNDLE_CACHE_DIR,
+	})
 
 	bundlerVersion := parseBundlerVersionFromGemfile(ctx)
 	commands := []plan.Command{

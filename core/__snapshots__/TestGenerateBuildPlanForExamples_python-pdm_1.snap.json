@@ -1,4 +1,10 @@
 {
+ "caches": {
+  "pdm": {
+   "directory": "/opt/pdm-cache",
+   "type": "shared"
+  }
+ },
  "deploy": {
   "base": {
    "image": "ghcr.io/railwayapp/railpack-runtime:mise-2026.12.15"
@@ -79,6 +85,9 @@
    }
   },
   {
+   "caches": [
+    "pdm"
+   ],
    "commands": [
     {
      "dest": "pyproject.toml",
@@ -105,6 +114,7 @@
    ],
    "name": "install",
    "variables": {
+    "PDM_CACHE_DIR": "/opt/pdm-cache",
     "PDM_CHECK_UPDATE": "false",
     "PIP_DEFAULT_TIMEOUT": "100",
     "PIP_DISABLE_PIP_VERSION_CHECK": "1",

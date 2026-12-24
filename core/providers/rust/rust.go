@@ -323,7 +323,7 @@ func (p *RustProvider) InstallMisePackages(ctx *generate.GenerateContext, miseSt
 
 	cargoToml, _ := parseCargoTOML(ctx)
 	if cargoToml != nil {
-		// Fall back to the edition
+		// Fall back to the edition. 2021 and later keep the default, because current crates need newer compilers than the edition does
 		switch cargoToml.Package.Edition {
 		case "2015":
 			// https://doc.rust-lang.org/edition-guide/rust-2015/index.html
@@ -333,14 +333,6 @@ func (p *RustProvider) InstallMisePackages(ctx *generate.GenerateContext, miseSt
 			// https://doc.rust-lang.org/edition-guide/rust-2021/index.html
 			// >= 1.31.0
 			miseStep.Version(rust, "1.55.0", "Cargo.toml")
-		case "2021":
-			// https://doc.rust-lang.org/edition-guide/rust-2021/index.html
-			// >= 1.56.0
-			miseStep.Version(rust, "1.84.0", "Cargo.toml")
-		case "2024":
-			// https://doc.rust-lang.org/edition-guide/rust-2024/index.html
-			// >= 1.85.0
-			miseStep.Version(rust, "1.85.1", "Cargo.toml")
 		}
 	}
 

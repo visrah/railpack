@@ -19,7 +19,7 @@ The Rust version is determined in the following order:
 - Read from the `package.rust-version` field in the `Cargo.toml` file
 - Read from the `.rust-version` or `rust-version.txt` file
 - Set via the `RAILPACK_RUST_VERSION` environment variable
-- Set via the `package.edition` field in the `Cargo.toml` file
+- For the 2015 and 2018 editions only, set via `package.edition` in `Cargo.toml`
 - Defaults to `1.98`
 
 Mise treats `rust-toolchain.toml` as an idiomatic version file. Its

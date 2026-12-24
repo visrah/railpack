@@ -8,6 +8,10 @@
    "directory": "/var/lib/apt/lists",
    "type": "locked"
   },
+  "bundle": {
+   "directory": "/opt/bundle-cache",
+   "type": "shared"
+  },
   "node-modules": {
    "directory": "/app/node_modules/.cache",
    "type": "shared"
@@ -128,6 +132,9 @@
    }
   },
   {
+   "caches": [
+    "bundle"
+   ],
    "commands": [
     {
      "cmd": "gem install -N bundler:2.3.7"
@@ -155,6 +162,8 @@
    "name": "install",
    "variables": {
     "BUNDLE_GEMFILE": "/app/Gemfile",
+    "BUNDLE_GLOBAL_GEM_CACHE": "true",
+    "BUNDLE_USER_CACHE": "/opt/bundle-cache",
     "GEM_HOME": "/usr/local/bundle",
     "GEM_PATH": "/usr/local/bundle",
     "LD_PRELOAD": "libjemalloc.so.2",

@@ -3,6 +3,10 @@
   "go-build": {
    "directory": "/root/.cache/go-build",
    "type": "shared"
+  },
+  "go-mod": {
+   "directory": "/go/pkg/mod",
+   "type": "shared"
   }
  },
  "deploy": {
@@ -57,7 +61,8 @@
   },
   {
    "caches": [
-    "go-build"
+    "go-build",
+    "go-mod"
    ],
    "commands": [
     {
@@ -100,7 +105,8 @@
   },
   {
    "caches": [
-    "go-build"
+    "go-build",
+    "go-mod"
    ],
    "commands": [
     {

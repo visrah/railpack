@@ -1,4 +1,14 @@
 {
+ "caches": {
+  "pip": {
+   "directory": "/opt/pip-cache",
+   "type": "shared"
+  },
+  "pipenv": {
+   "directory": "/opt/pipenv-cache",
+   "type": "shared"
+  }
+ },
  "deploy": {
   "base": {
    "image": "ghcr.io/railwayapp/railpack-runtime:mise-2026.12.15"
@@ -79,6 +89,10 @@
    }
   },
   {
+   "caches": [
+    "pipenv",
+    "pip"
+   ],
    "commands": [
     {
      "path": "/root/.local/bin"
@@ -105,9 +119,11 @@
    ],
    "name": "install",
    "variables": {
+    "PIPENV_CACHE_DIR": "/opt/pipenv-cache",
     "PIPENV_CHECK_UPDATE": "false",
     "PIPENV_IGNORE_VIRTUALENVS": "1",
     "PIPENV_VENV_IN_PROJECT": "1",
+    "PIP_CACHE_DIR": "/opt/pip-cache",
     "PIP_DEFAULT_TIMEOUT": "100",
     "PIP_DISABLE_PIP_VERSION_CHECK": "1",
     "PYTHONDONTWRITEBYTECODE": "1",

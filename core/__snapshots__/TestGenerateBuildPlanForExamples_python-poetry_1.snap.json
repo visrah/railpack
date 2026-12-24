@@ -1,4 +1,10 @@
 {
+ "caches": {
+  "poetry": {
+   "directory": "/opt/poetry-cache",
+   "type": "shared"
+  }
+ },
  "deploy": {
   "base": {
    "image": "ghcr.io/railwayapp/railpack-runtime:mise-2026.12.15"
@@ -79,6 +85,9 @@
    }
   },
   {
+   "caches": [
+    "poetry"
+   ],
    "commands": [
     {
      "dest": "pyproject.toml",
@@ -107,6 +116,7 @@
    "variables": {
     "PIP_DEFAULT_TIMEOUT": "100",
     "PIP_DISABLE_PIP_VERSION_CHECK": "1",
+    "POETRY_CACHE_DIR": "/opt/poetry-cache",
     "POETRY_VIRTUALENVS_IN_PROJECT": "true",
     "POETRY_VIRTUALENVS_PATH": "/app/.venv",
     "PYTHONDONTWRITEBYTECODE": "1",

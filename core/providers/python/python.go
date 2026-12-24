@@ -19,6 +19,9 @@ const (
 
 	UV_CACHE_DIR           = "/opt/uv-cache"
 	PIP_CACHE_DIR          = "/opt/pip-cache"
+	PIPENV_CACHE_DIR       = "/opt/pipenv-cache"
+	PDM_CACHE_DIR          = "/opt/pdm-cache"
+	POETRY_CACHE_DIR       = "/opt/poetry-cache"
 	VENV_PATH              = "/app/.venv"
 	LOCAL_BIN_PATH         = "/root/.local/bin"
 	PLAYWRIGHT_CACHE_DIR   = "/root/.cache/ms-playwright"
@@ -232,7 +235,13 @@ func (p *PythonProvider) InstallUv(ctx *generate.GenerateContext, install *gener
 func (p *PythonProvider) InstallPipenv(ctx *generate.GenerateContext, install *generate.CommandStepBuilder) []string {
 	ctx.Logger.LogInfo("Using pipenv")
 
+	install.AddCache(ctx.Caches.AddCache("pipenv", PIPENV_CACHE_DIR))
+	install.AddCache(ctx.Caches.AddCache("pip", PIP_CACHE_DIR))
 	install.AddEnvVars(p.GetPythonEnvVars(ctx))
+	install.AddEnvVars(map[string]string{
+		"PIPENV_CACHE_DIR": PIPENV_CACHE_DIR,
+		"PIP_CACHE_DIR":    PIP_CACHE_DIR,
+	})
 	install.AddEnvVars(map[string]string{
 		"PIPENV_CHECK_UPDATE":       "false",
 		"PIPENV_VENV_IN_PROJECT":    "1",
@@ -263,7 +272,9 @@ func (p *PythonProvider) InstallPipenv(ctx *generate.GenerateContext, install *g
 func (p *PythonProvider) InstallPDM(ctx *generate.GenerateContext, install *generate.CommandStepBuilder) []string {
 	ctx.Logger.LogInfo("Using pdm")
 
+	install.AddCache(ctx.Caches.AddCache("pdm", PDM_CACHE_DIR))
 	install.AddEnvVars(p.GetPythonEnvVars(ctx))
+	install.AddEnvVars(map[string]string{"PDM_CACHE_DIR": PDM_CACHE_DIR})
 	install.AddEnvVars(map[string]string{
 		"PDM_CHECK_UPDATE": "false",
 	})
@@ -283,7 +294,9 @@ func (p *PythonProvider) InstallPDM(ctx *generate.GenerateContext, install *gene
 func (p *PythonProvider) InstallPoetry(ctx *generate.GenerateContext, install *generate.CommandStepBuilder) []string {
 	ctx.Logger.LogInfo("Using poetry")
 
+	install.AddCache(ctx.Caches.AddCache("poetry", POETRY_CACHE_DIR))
 	install.AddEnvVars(p.GetPythonEnvVars(ctx))
+	install.AddEnvVars(map[string]string{"POETRY_CACHE_DIR": POETRY_CACHE_DIR})
 	install.AddEnvVars(map[string]string{
 		"VIRTUAL_ENV":                   VENV_PATH,
 		"POETRY_VIRTUALENVS_PATH":       VENV_PATH,

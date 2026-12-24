@@ -62,6 +62,7 @@ func (b *ImageStepBuilder) Build(p *plan.BuildPlan, options *BuildStepOptions) e
 		step.Commands = []plan.Command{
 			options.NewAptInstallCommand(b.AptPackages),
 		}
+		step.Caches = options.Caches.GetAptCaches()
 	}
 
 	p.Steps = append(p.Steps, *step)

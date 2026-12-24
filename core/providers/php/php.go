@@ -27,12 +27,12 @@ const (
 	COMPOSER_CACHE_DIR   = "/opt/cache/composer"
 )
 
-// git, zip, and unzip are Composer's image runtime dependencies (.composer-rundeps):
-// https://github.com/composer/docker/blob/master/latest/Dockerfile
-// That image is Alpine and already has CA certificates. FrankenPHP is Debian, so ca-certificates is included here too.
 // the default client has no timeout, so a stalled Docker Hub would hang plan generation once per candidate version
 var dockerHubClient = &http.Client{Timeout: 10 * time.Second}
 
+// git, zip, and unzip are Composer's image runtime dependencies (.composer-rundeps):
+// https://github.com/composer/docker/blob/master/latest/Dockerfile
+// That image is Alpine and already has CA certificates. FrankenPHP is Debian, so ca-certificates is included here too.
 var composerRuntimeAptPackages = []string{
 	"git",
 	"zip",
