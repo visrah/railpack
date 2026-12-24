@@ -63,6 +63,7 @@ type MiseStepBuilder struct {
 	Inputs                []plan.Layer
 	Variables             map[string]string
 	MiseSettings          map[string]any
+	ToolOptions           map[string]map[string]string
 	app                   *a.App
 	env                   *a.Environment
 	// nil = not yet computed, non-nil = cached result (may be an empty slice)
@@ -79,6 +80,7 @@ func (c *GenerateContext) NewMiseStepBuilder(displayName string) *MiseStepBuilde
 		Inputs:                []plan.Layer{},
 		Variables:             map[string]string{},
 		MiseSettings:          map[string]any{},
+		ToolOptions:           map[string]map[string]string{},
 		app:                   c.App,
 		env:                   c.Env,
 	}
@@ -323,7 +325,7 @@ func (b *MiseStepBuilder) Build(p *plan.BuildPlan, options *BuildStepOptions) er
 			}
 		}
 
-		miseToml, err := mise.GenerateMiseToml(packagesToInstall, b.MiseSettings)
+		miseToml, err := mise.GenerateMiseToml(packagesToInstall, b.ToolOptions, b.MiseSettings)
 		if err != nil {
 			return fmt.Errorf("failed to generate mise.toml: %w", err)
 		}

@@ -7,6 +7,7 @@ package mise
 import (
 	"bytes"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -277,14 +278,27 @@ func (m *Mise) runCmdWithEnv(extraEnv []string, args ...string) (string, error) 
 
 // MiseConfig represents the overall mise configuration
 type MiseConfig struct {
-	Tools    map[string]string `toml:"tools"`
-	Settings map[string]any    `toml:"settings,omitempty"`
+	Tools    map[string]any `toml:"tools"`
+	Settings map[string]any `toml:"settings,omitempty"`
 }
 
 // used by the container mise logic, but uses the package structs defined in this file
-func GenerateMiseToml(packages map[string]string, settings map[string]any) (string, error) {
+func GenerateMiseToml(packages map[string]string, toolOptions map[string]map[string]string, settings map[string]any) (string, error) {
+	tools := make(map[string]any, len(packages))
+	for name, version := range packages {
+		if len(toolOptions[name]) == 0 {
+			tools[name] = version
+			continue
+		}
+		// a tool with options is written as a table that carries its version
+		// https://mise.jdx.dev/dev-tools/#tool-options
+		table := maps.Clone(toolOptions[name])
+		table["version"] = version
+		tools[name] = table
+	}
+
 	config := MiseConfig{
-		Tools:    packages,
+		Tools:    tools,
 		Settings: settings,
 	}
 

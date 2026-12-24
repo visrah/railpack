@@ -83,10 +83,11 @@ steps are kept. Builds are slower on hosts that have spare cores.
 
 Variables of steps that feed the final image are also present in the final image environment.
 
-Rust release builds are the closest to the limit: a Rocket app reaches the whole
-of a 1GB daemon while compiling, and can be killed along with the daemon. Give
-such a daemon more memory, or set `RAILPACK_LOW_RESOURCE=1` to compile one
-crate at a time.
+Rust release builds are the closest to the limit. Cargo starts several compilers
+at once, which for a Rocket app peaked at about 800MB of process memory on a
+1GB daemon, enough to get the daemon killed now and then. With
+`RAILPACK_LOW_RESOURCE=1` Cargo compiles one crate at a time: the peak was about
+520MB, and the build was also faster on 1 CPU.
 
 ## Limit memory of specific tools
 

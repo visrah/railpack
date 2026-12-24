@@ -50,3 +50,13 @@ func TestRust(t *testing.T) {
 		})
 	}
 }
+
+func TestRustToolchainSkipsDocsUnlessTheAppChoosesComponents(t *testing.T) {
+	// no rust-toolchain file, so the provider picks the components
+	ctx := testingUtils.CreateGenerateContext(t, "../../../examples/rust-rocket")
+	provider := RustProvider{}
+
+	provider.InstallMisePackages(ctx, ctx.GetMiseStepBuilder())
+
+	require.Equal(t, map[string]string{"profile": "minimal", "components": "rustfmt,clippy"}, ctx.GetMiseStepBuilder().ToolOptions["rust"])
+}

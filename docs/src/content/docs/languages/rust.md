@@ -26,6 +26,10 @@ Mise treats `rust-toolchain.toml` as an idiomatic version file. Its
 `toolchain.channel` field selects the Rust version, while `profile`,
 `components`, and `targets` are passed to rustup as installation options.
 
+Unless that file sets `profile` or `components`, the toolchain is installed with
+`clippy` and `rustfmt` but without `rust-docs`, which makes builds smaller. A
+`rust` entry in your own `mise.toml` replaces these choices.
+
 ## Runtime Variables
 
 These variables are available at runtime:

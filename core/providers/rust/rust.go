@@ -363,7 +363,15 @@ func (p *RustProvider) InstallMisePackages(ctx *generate.GenerateContext, miseSt
 		}
 	}
 
-	if toolchain, err := parseRustToolchain(ctx); err == nil {
+	toolchain, err := parseRustToolchain(ctx)
+
+	// rustup's default profile minus rust-docs, which no build reads and which is most of the toolchain's size
+	// https://mise.jdx.dev/lang/rust.html#profile
+	if err != nil || (toolchain.Toolchain.Profile == "" && len(toolchain.Toolchain.Components) == 0) {
+		miseStep.ToolOptions["rust"] = map[string]string{"profile": "minimal", "components": "rustfmt,clippy"}
+	}
+
+	if err == nil {
 		versionSource := toolchain.Toolchain.Channel
 		// TODO: Remove support for deprecated Version field in a future release
 		if toolchain.Toolchain.Version != "" {
