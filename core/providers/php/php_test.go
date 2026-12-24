@@ -77,13 +77,14 @@ func TestPhpCombinesBuildAndDeployAptPackages(t *testing.T) {
 	require.Equal(t, []string{"git", "zip", "unzip", "ca-certificates", "curl", "jq"}, packages)
 }
 
-func TestPhpSkipsExtensionsAlreadyInImage(t *testing.T) {
+func TestPhpListsPdoForLaravel(t *testing.T) {
+	// pdo is already in the image, but platforms add drivers to the install command next to it
 	ctx := testingUtils.CreateGenerateContext(t, "../../../examples/php-laravel-12-react")
-	// the Laravel defaults and the example's pgsql connection request ctype, mbstring and others; only pdo_pgsql is missing from the base image
 
-	provider := PhpProvider{}
+	extensions := (&PhpProvider{}).getPhpExtensions(ctx)
 
-	require.Equal(t, []string{"pdo_pgsql"}, provider.getPhpExtensions(ctx))
+	require.Contains(t, extensions, "pdo")
+	require.Contains(t, extensions, "pdo_pgsql")
 }
 
 // config files change often, so they must not sit upstream of the slow extension and composer steps

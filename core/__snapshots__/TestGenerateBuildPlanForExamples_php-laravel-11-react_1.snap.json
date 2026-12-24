@@ -124,7 +124,7 @@
    ],
    "commands": [
     {
-     "cmd": "install-php-extensions pdo_mysql pdo_pgsql"
+     "cmd": "install-php-extensions ctype curl dom fileinfo filter hash mbstring openssl pcre pdo pdo_mysql pdo_pgsql session tokenizer xml"
     }
    ],
    "inputs": [

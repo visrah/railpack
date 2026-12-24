@@ -53,7 +53,7 @@
    ],
    "commands": [
     {
-     "cmd": "install-php-extensions intl pdo_pgsql"
+     "cmd": "install-php-extensions ctype iconv intl pdo_pgsql"
     }
    ],
    "inputs": [

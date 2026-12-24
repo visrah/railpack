@@ -33,14 +33,6 @@ const (
 // the default client has no timeout, so a stalled Docker Hub would hang plan generation once per candidate version
 var dockerHubClient = &http.Client{Timeout: 10 * time.Second}
 
-// extensions compiled into the dunglas/frankenphp image (checked with `php -m` on php8.4), so installing them is wasted work
-var phpBuiltInExtensions = map[string]bool{
-	"ctype": true, "curl": true, "dom": true, "fileinfo": true, "filter": true, "hash": true, "iconv": true,
-	"json": true, "libxml": true, "mbstring": true, "mysqlnd": true, "openssl": true, "pcre": true, "pdo": true,
-	"pdo_sqlite": true, "phar": true, "posix": true, "readline": true, "session": true, "simplexml": true,
-	"sodium": true, "sqlite3": true, "tokenizer": true, "xml": true, "xmlreader": true, "xmlwriter": true, "zlib": true,
-}
-
 var composerRuntimeAptPackages = []string{
 	"git",
 	"zip",
@@ -392,11 +384,8 @@ func (p *PhpProvider) getPhpExtensions(ctx *generate.GenerateContext) []string {
 
 	// Map iteration order from composer.json is non-deterministic, so sort to keep the extension list stable across plans.
 	sort.Strings(extensions)
-	extensions = slices.Compact(extensions)
-
-	return slices.DeleteFunc(extensions, func(ext string) bool {
-		return phpBuiltInExtensions[strings.ToLower(ext)]
-	})
+	// extensions the image already has stay listed, because platforms that edit the plan anchor on names such as pdo
+	return slices.Compact(extensions)
 }
 
 func (p *PhpProvider) needsRedisExtension(ctx *generate.GenerateContext, composerJson map[string]any) bool {
