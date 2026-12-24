@@ -118,3 +118,14 @@ func TestPhpInstallsNodeRuntimePackagesWithImagePackages(t *testing.T) {
 	require.True(t, ok)
 	require.Contains(t, imageStep.AptPackages, "libatomic1")
 }
+
+func TestPhpSetsIniDirBeforeInstallingExtensions(t *testing.T) {
+	// ext-pdo_pgsql makes the example compile an extension, which writes its ini file under PHP_INI_DIR
+	ctx := testingUtils.CreateGenerateContext(t, "../../../examples/php-laravel-12-react")
+
+	require.NoError(t, (&PhpProvider{}).Plan(ctx))
+
+	extensions, ok := (*ctx.GetStepByName("extensions")).(*generate.CommandStepBuilder)
+	require.True(t, ok)
+	require.Equal(t, "/usr/local/etc/php", extensions.Variables["PHP_INI_DIR"])
+}

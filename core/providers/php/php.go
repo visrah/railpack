@@ -94,6 +94,8 @@ func (p *PhpProvider) Plan(ctx *generate.GenerateContext) error {
 	// config files are applied after composer so editing them does not rerun the slow extension compile or composer install
 	extensions := ctx.NewCommandStep("extensions")
 	extensions.AddInput(plan.NewStepLayer(phpImageStep.Name()))
+	// install-php-extensions needs PHP_INI_DIR, and BuildKit does not carry the image's own ENV into steps
+	extensions.AddEnvVars(p.getPhpEnvVars(ctx))
 	p.InstallExtensions(ctx, extensions)
 
 	composer := ctx.NewCommandStep("install:composer")
@@ -153,6 +155,25 @@ func (p *PhpProvider) Prepare(ctx *generate.GenerateContext, prepare *generate.C
 	prepare.Assets["php.ini"] = configFiles.PhpIni.Contents
 	prepare.Assets["start-container.sh"] = configFiles.StartContainerScript.Contents
 
+	envVars := p.getPhpEnvVars(ctx)
+	// Final image env only inherits Deploy.Inputs / Deploy.Variables, not
+	// prepare step vars alone (Symfony takes the non-Node path with Base=build).
+	maps.Copy(ctx.Deploy.Variables, envVars)
+	prepare.AddCommands([]plan.Command{
+		plan.NewExecCommand("mkdir -p /usr/local/etc/php/conf.d"),
+		plan.NewExecCommand("mkdir -p /conf.d/"),
+		plan.NewFileCommand("/usr/local/etc/php/conf.d/php.ini", "php.ini"),
+		plan.NewFileCommand(DefaultCaddyfilePath, "Caddyfile"),
+		plan.NewFileCommand("/start-container.sh", "start-container.sh", plan.FileOptions{
+			CustomName: "create start container script",
+			Mode:       0755,
+		}),
+	})
+	prepare.Secrets = []string{}
+}
+
+// shared by the build steps, which inherit them from the first one, and by the final image
+func (p *PhpProvider) getPhpEnvVars(ctx *generate.GenerateContext) map[string]string {
 	framework := p.getFramework(ctx)
 	envVars := map[string]string{
 		"APP_ENV":       "production",
@@ -174,21 +195,8 @@ func (p *PhpProvider) Prepare(ctx *generate.GenerateContext, prepare *generate.C
 		envVars["APP_ENV"] = "prod"
 		envVars["APP_DEBUG"] = "0"
 	}
-	prepare.AddEnvVars(envVars)
-	// Final image env only inherits Deploy.Inputs / Deploy.Variables, not
-	// prepare step vars alone (Symfony takes the non-Node path with Base=build).
-	maps.Copy(ctx.Deploy.Variables, envVars)
-	prepare.AddCommands([]plan.Command{
-		plan.NewExecCommand("mkdir -p /usr/local/etc/php/conf.d"),
-		plan.NewExecCommand("mkdir -p /conf.d/"),
-		plan.NewFileCommand("/usr/local/etc/php/conf.d/php.ini", "php.ini"),
-		plan.NewFileCommand(DefaultCaddyfilePath, "Caddyfile"),
-		plan.NewFileCommand("/start-container.sh", "start-container.sh", plan.FileOptions{
-			CustomName: "create start container script",
-			Mode:       0755,
-		}),
-	})
-	prepare.Secrets = []string{}
+
+	return envVars
 }
 
 func (p *PhpProvider) InstallExtensions(ctx *generate.GenerateContext, extensions *generate.CommandStepBuilder) {
@@ -275,8 +283,7 @@ func (p *PhpProvider) DeployWithNode(ctx *generate.GenerateContext, nodeProvider
 		}),
 		plan.NewStepLayer(build.Name(), plan.Filter{
 			Include: []string{"."},
-			// vendor is already in the deploy base, so copying it again would add a duplicate layer on every deploy
-			Exclude: []string{"node_modules", "vendor"},
+			Exclude: []string{"node_modules"},
 		}),
 	})
 

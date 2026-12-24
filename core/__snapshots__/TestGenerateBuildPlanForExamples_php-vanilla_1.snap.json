@@ -38,7 +38,18 @@
      "step": "packages:image"
     }
    ],
-   "name": "extensions"
+   "name": "extensions",
+   "variables": {
+    "APP_DEBUG": "false",
+    "APP_ENV": "production",
+    "APP_LOCALE": "en",
+    "IS_LARAVEL": "false",
+    "LOG_CHANNEL": "stderr",
+    "LOG_LEVEL": "debug",
+    "OCTANE_SERVER": "frankenphp",
+    "PHP_INI_DIR": "/usr/local/etc/php",
+    "SERVER_NAME": ":80"
+   }
   },
   {
    "inputs": [
@@ -85,18 +96,7 @@
      "step": "install:composer"
     }
    ],
-   "name": "prepare",
-   "variables": {
-    "APP_DEBUG": "false",
-    "APP_ENV": "production",
-    "APP_LOCALE": "en",
-    "IS_LARAVEL": "false",
-    "LOG_CHANNEL": "stderr",
-    "LOG_LEVEL": "debug",
-    "OCTANE_SERVER": "frankenphp",
-    "PHP_INI_DIR": "/usr/local/etc/php",
-    "SERVER_NAME": ":80"
-   }
+   "name": "prepare"
   },
   {
    "inputs": [

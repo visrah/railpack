@@ -121,7 +121,8 @@ detected:
 - The document root is set to the `/app/public` directory
 - Storage directory permissions are set to be writable
 - Composer dependencies are installed
-- Artisan caches are optimized at build time:
+- Artisan caches are optimized when the container starts, by the default start
+  script:
   - Configuration cache
   - Event cache
   - Route cache
