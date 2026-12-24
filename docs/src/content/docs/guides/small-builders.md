@@ -83,6 +83,11 @@ steps are kept. Builds are slower on hosts that have spare cores.
 
 Variables of steps that feed the final image are also present in the final image environment.
 
+Rust release builds are the closest to the limit: a Rocket app reaches the whole
+of a 1GB daemon while compiling, and can be killed along with the daemon. Give
+such a daemon more memory, or set `RAILPACK_LOW_RESOURCE=1` to compile one
+crate at a time.
+
 ## Limit memory of specific tools
 
 Railpack does not set memory limits for you because the right value depends on
