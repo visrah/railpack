@@ -52,6 +52,10 @@ func (c *GenerateContext) applyLowResourceProfile() {
 			if _, set := s.MiseSettings["jobs"]; !set {
 				s.AddMiseSetting("jobs", 1)
 			}
+			// runtimes such as Ruby and Erlang may compile from source during mise install
+			if _, set := s.Variables["MAKEFLAGS"]; !set {
+				s.Variables["MAKEFLAGS"] = lowResourceVariables["MAKEFLAGS"]
+			}
 		}
 	}
 }

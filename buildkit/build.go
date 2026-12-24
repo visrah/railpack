@@ -103,6 +103,7 @@ func BuildWithBuildkitClient(appDir string, plan *plan.BuildPlan, opts BuildWith
 		BuildPlatform: buildPlatform,
 		SecretsHash:   opts.SecretsHash,
 		CacheKey:      opts.CacheKey,
+		ContextName:   appDir,
 		GitHubToken:   opts.GitHubToken,
 		NoCache:       opts.NoCache,
 	})

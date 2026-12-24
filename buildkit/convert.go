@@ -25,6 +25,9 @@ type ConvertPlanOptions struct {
 	// Unique value prepended to all cache mount keys
 	CacheKey string
 
+	// identifies the app whose source is uploaded, so unrelated uploads are not diffed against each other
+	ContextName string
+
 	// BuildKit session ID
 	SessionID string
 
@@ -41,7 +44,7 @@ func ConvertPlanToLLB(plan *p.BuildPlan, opts ConvertPlanOptions) (*llb.State, *
 
 	// by default, the whole directory is transferred into context, we don't need to explicitly include it
 	localOpts := []llb.LocalOption{
-		llb.SharedKeyHint("local"),
+		llb.SharedKeyHint(strings.Join([]string{"local", opts.CacheKey, opts.ContextName}, ":")),
 		llb.SessionID(opts.SessionID),
 		llb.WithCustomName("loading ."),
 	}

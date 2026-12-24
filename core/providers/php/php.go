@@ -269,8 +269,13 @@ func (p *PhpProvider) DeployWithNode(ctx *generate.GenerateContext, nodeProvider
 
 	if framework == "laravel" {
 		build.AddCommands([]plan.Command{
-			// artisan caches are built at container start by start-container.sh, so only the directories they write into are created here
 			plan.NewExecShellCommand("mkdir -p storage/framework/{sessions,views,cache,testing} storage/logs bootstrap/cache && chmod -R a+rw storage"),
+			// config values like APP_KEY are resolved and baked into bootstrap/cache/config.php. Runtime env vars are ignored
+			// for cached configs, leading to MissingAppKeyException if APP_KEY was unset at cache time.
+			plan.NewExecCommand("php artisan config:cache"),
+			plan.NewExecCommand("php artisan event:cache"),
+			plan.NewExecCommand("php artisan route:cache"),
+			plan.NewExecCommand("php artisan view:cache"),
 		})
 	}
 
@@ -376,6 +381,9 @@ func (p *PhpProvider) getPhpExtensions(ctx *generate.GenerateContext) []string {
 		case "pgsql":
 			extensions = append(extensions, "pdo_pgsql")
 		}
+	} else if p.getFramework(ctx) == "laravel" && !slices.ContainsFunc(extensions, func(ext string) bool { return strings.HasPrefix(ext, "pdo_") }) {
+		// many platforms only set DB_CONNECTION at runtime, and the base image can only talk to sqlite
+		extensions = append(extensions, "pdo_mysql", "pdo_pgsql")
 	}
 
 	if p.needsRedisExtension(ctx, composerJson) {
@@ -384,6 +392,7 @@ func (p *PhpProvider) getPhpExtensions(ctx *generate.GenerateContext) []string {
 
 	// Map iteration order from composer.json is non-deterministic, so sort to keep the extension list stable across plans.
 	sort.Strings(extensions)
+	extensions = slices.Compact(extensions)
 
 	return slices.DeleteFunc(extensions, func(ext string) bool {
 		return phpBuiltInExtensions[strings.ToLower(ext)]
@@ -552,11 +561,12 @@ func (p *PhpProvider) phpImagePackage(ctx *generate.GenerateContext) (*generate.
 
 		url := fmt.Sprintf("https://registry.hub.docker.com/v2/repositories/%s/tags/%s", repository, tag)
 		resp, err := dockerHubClient.Get(url)
+		// only a definite 404 rules a version out, so an outage or rate limit cannot silently downgrade PHP
 		if err != nil {
-			return false
+			return true
 		}
 		defer func() { _ = resp.Body.Close() }()
-		return resp.StatusCode == http.StatusOK
+		return resp.StatusCode != http.StatusNotFound
 	})
 
 	return imageStep, nil

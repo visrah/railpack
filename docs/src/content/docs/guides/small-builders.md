@@ -40,6 +40,32 @@ Peak memory of the container after a build:
 docker exec buildkit cat /sys/fs/cgroup/memory.peak
 ```
 
+That file exists on cgroup v2. On cgroup v1 read
+`/sys/fs/cgroup/memory/memory.max_usage_in_bytes`. Both include page cache.
+
+## Shared daemons
+
+Memory is shared by every build on the daemon. If the daemon is killed, all
+running builds fail, so leave headroom above the peak of the builds that
+`max-parallelism` allows at once.
+
+BuildKit's default garbage collection removes cache mounts and source uploads
+that have been idle for 48 hours once they exceed 512MB, so projects that
+deploy rarely rebuild from cold. Set a policy that matches the disk:
+
+```toml title="buildkitd.toml"
+[worker.oci]
+  gc = true
+  reservedSpace = "20GB"
+  maxUsedSpace = "60GB"
+  minFreeSpace = "10GB"
+
+  [[worker.oci.gcpolicy]]
+    all = true
+    keepDuration = "720h"
+    maxUsedSpace = "60GB"
+```
+
 ## Cap build parallelism
 
 Set `RAILPACK_LOW_RESOURCE=1` to run build tools with one job each:

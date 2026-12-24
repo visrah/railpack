@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/moby/buildkit/solver/pb"
 	specs "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/railwayapp/railpack/buildkit/build_llb"
 	"github.com/railwayapp/railpack/core"
@@ -110,4 +111,35 @@ func TestDeployVariablesDoNotAffectLLB(t *testing.T) {
 
 	require.Equal(t, firstDefinition.ToPB(), secondDefinition.ToPB())
 	require.NotEqual(t, firstImage.Config.Env, secondImage.Config.Env)
+}
+
+func TestContextSharedKeyIsSpecificToTheApp(t *testing.T) {
+	// the deploy layer copies local files, so the context source is part of the definition
+	buildPlan := plan.NewBuildPlan()
+	buildPlan.Deploy.Base = plan.NewImageLayer("alpine:latest")
+	buildPlan.Deploy.Inputs = []plan.Layer{plan.NewLocalLayer()}
+
+	sharedKey := func(cacheKey, contextName string) string {
+		state, _, err := ConvertPlanToLLB(buildPlan, ConvertPlanOptions{
+			BuildPlatform: specs.Platform{OS: "linux", Architecture: "amd64"},
+			CacheKey:      cacheKey,
+			ContextName:   contextName,
+		})
+		require.NoError(t, err)
+		definition, err := state.Marshal(context.Background())
+		require.NoError(t, err)
+
+		for _, raw := range definition.ToPB().Def {
+			op := &pb.Op{}
+			require.NoError(t, op.UnmarshalVT(raw))
+			if source := op.GetSource(); source != nil && strings.HasPrefix(source.Identifier, "local://") {
+				return source.Attrs[pb.AttrSharedKeyHint]
+			}
+		}
+		t.Fatal("no local source in definition")
+		return ""
+	}
+
+	require.NotEqual(t, sharedKey("org-a", "/app/one"), sharedKey("org-b", "/app/one"))
+	require.NotEqual(t, sharedKey("", "/app/one"), sharedKey("", "/app/two"))
 }

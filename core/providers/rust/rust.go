@@ -199,6 +199,9 @@ func (p *RustProvider) Install(ctx *generate.GenerateContext, install *generate.
 
 func (p *RustProvider) Build(ctx *generate.GenerateContext, build *generate.CommandStepBuilder) {
 	build.AddInput(plan.NewLocalLayer())
+	// without these, every source change downloads the crates again
+	build.AddCache(ctx.Caches.AddCache("cargo_registry", CARGO_REGISTRY_CACHE))
+	build.AddCache(ctx.Caches.AddCache("cargo_git", CARGO_GIT_CACHE))
 	build.AddCommands([]plan.Command{
 		plan.NewExecCommand("mkdir -p bin"),
 	})

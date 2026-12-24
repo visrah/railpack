@@ -129,3 +129,13 @@ func TestPhpSetsIniDirBeforeInstallingExtensions(t *testing.T) {
 	require.True(t, ok)
 	require.Equal(t, "/usr/local/etc/php", extensions.Variables["PHP_INI_DIR"])
 }
+
+func TestPhpInstallsBothDatabaseDriversWithoutConnection(t *testing.T) {
+	// a Laravel app with no pdo_* requirement and no DB_CONNECTION at build time
+	ctx := testingUtils.CreateGenerateContext(t, "../../../examples/php-laravel-11-react")
+
+	extensions := (&PhpProvider{}).getPhpExtensions(ctx)
+
+	require.Contains(t, extensions, "pdo_mysql")
+	require.Contains(t, extensions, "pdo_pgsql")
+}

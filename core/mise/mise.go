@@ -243,6 +243,13 @@ func (m *Mise) runCmdWithEnv(extraEnv []string, args ...string) (string, error) 
 		fmt.Sprintf("PATH=%s", os.Getenv("PATH")),
 	)
 
+	// hosts behind a proxy cannot look up versions without these
+	for _, name := range []string{"HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "http_proxy", "https_proxy", "no_proxy", "SSL_CERT_FILE"} {
+		if value := os.Getenv(name); value != "" {
+			cmd.Env = append(cmd.Env, name+"="+value)
+		}
+	}
+
 	if m.githubToken != "" {
 		cmd.Env = append(cmd.Env, fmt.Sprintf("GITHUB_TOKEN=%s", m.githubToken))
 	}
